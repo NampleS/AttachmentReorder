@@ -1,7 +1,7 @@
 /**
  * @name AttachmentReorder
  * @description 메시지 입력칸에 올려 둔 첨부 파일(이미지 등)을 마우스로 끌어서 보낼 순서를 바꿉니다. "눌러서 말하기가 활성화되어 있지만 단축키가 설정되지 않았습니다" 상단 알림도 숨깁니다.
- * @version 1.1.0
+ * @version 1.1.1
  * @author NampleS
  * @source https://github.com/NampleS/AttachmentReorder
  */
@@ -111,20 +111,11 @@ function cmpVersion(a, b) {
     return 0;
 }
 
-/** 노드 https 로 받는다(디스코드 화면의 접속 제한을 받지 않음) */
-function fetchText(url) {
-    return new Promise((resolve, reject) => {
-        const req = require("https").get(url, { headers: { "User-Agent": NAME + "-Updater", "Cache-Control": "no-cache" } }, res => {
-            if (res.statusCode !== 200) { res.resume(); return reject(new Error("HTTP " + res.statusCode)); }
-            let data = "";
-            res.setEncoding("utf8");
-            res.on("data", c => { data += c; });
-            res.on("end", () => resolve(data));
-            res.on("error", reject);
-        });
-        req.on("error", reject);
-        req.setTimeout(30000, () => { req.destroy(); reject(new Error("시간 초과")); });
-    });
+/** BdApi.Net.fetch 로 받는다(디스코드 화면의 접속 제한을 받지 않음). BD 의 require("https") 는 흉내 버전이라 쓰면 안 된다 */
+async function fetchText(url) {
+    const res = await BdApi.Net.fetch(url, { headers: { "Cache-Control": "no-cache" }, timeout: 30000 });
+    if (res.status !== 200) throw new Error("HTTP " + res.status);
+    return res.text();
 }
 
 function b64ToBytes(b64) {
@@ -147,7 +138,7 @@ async function verifySignature(text, sigB64) {
 
 module.exports = class AttachmentReorder {
     constructor() {
-        this.version = "1.1.0";
+        this.version = "1.1.1";
         this.settings = { ...DEFAULTS, ...Data.load(NAME, "settings") };
     }
 
